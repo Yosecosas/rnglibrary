@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>RNG library</title>
 <meta name="claude:search" content="RNG library: colección de juegos de azar en una sola página: lanzar una moneda, una ruleta con opciones personalizables, un generador de números aleatorios, dados, una ruleta rusa con revólver pixelado, anguilas por turnos, un generador de equipos, pajitas, una baraja de 52 cartas, campo minado por turnos, bomba caliente y girar la botella. Estética de cuadraditos tipo pixel art, con cuadrícula de fondo, bordes gruesos negros y sombras duras. Parecido a un sorteador o randomizer online.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%23111'/><rect x='1' y='1' width='14' height='14' fill='%23ff4d2e'/><g fill='%23fff'><rect x='3' y='3' width='3' height='3'/><rect x='10' y='3' width='3' height='3'/><rect x='6.5' y='6.5' width='3' height='3'/><rect x='3' y='10' width='3' height='3'/><rect x='10' y='10' width='3' height='3'/></g></svg>">
@@ -14,7 +14,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111);--line:light-dark(#ececec,#1e1e1e);--ink:light-dark(#111,#f2f2f2);--card:light-dark(#fff,#181818);--acc:#ff4d2e;--yel:#ffd23f;--blu:#2f6bff;--grn:#19b36b;--pix:'Silkscreen',ui-monospace,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{overflow-x:hidden;touch-action:pan-y pinch-zoom}
+html,body{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y;width:100%}
+#app{overflow-x:clip;width:100%;position:relative}
 body{overscroll-behavior-x:none;margin:0;background:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:15px/1.6 var(--pix);overflow-x:hidden}
 h1,h2,.pix{font-family:var(--pix);font-weight:700;line-height:1.05;margin:0}
 button,input,select{font:inherit;font-size:16px;color:var(--ink)}
@@ -29,6 +30,7 @@ input[type=text],input[type=number]{border:3px solid var(--ink);background:var(-
 </style>
 </head>
 <body>
+<div id="app">
 
 <style>
 header{max-width:1100px;margin:0 auto;padding:28px 16px 8px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
@@ -374,6 +376,7 @@ textarea:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
 
 </main>
 
+</div>
 <script>
 {
 const $=id=>document.getElementById(id);
