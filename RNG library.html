@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RNG library</title>
+<meta name="claude:search" content="RNG library: colección de juegos de azar en una sola página: lanzar una moneda, una ruleta con opciones personalizables, un generador de números aleatorios, dados, una ruleta rusa con revólver pixelado, anguilas por turnos, un generador de equipos, pajitas, una baraja de 52 cartas, campo minado por turnos, bomba caliente y girar la botella. Estética de cuadraditos tipo pixel art, con cuadrícula de fondo, bordes gruesos negros y sombras duras. Parecido a un sorteador o randomizer online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--line:light-dark(#ececec,#1e1e1e);--ink:light-dark(#111,#f2f2f2);--card:light-dark(#fff,#181818);--acc:#ff4d2e;--yel:#ffd23f;--blu:#2f6bff;--grn:#19b36b;--pix:'Silkscreen',ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:15px/1.6 var(--pix);overflow-x:clip}
+h1,h2,.pix{font-family:var(--pix);font-weight:700;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+.btn{background:var(--yel);color:#111;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 18px;min-height:44px;font-family:var(--pix);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.btn:focus-visible,input:focus-visible,.tab:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=number]{border:3px solid var(--ink);background:var(--card);padding:8px 10px;min-height:44px;border-radius:0;width:100%}
+.box{background:var(--card);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:1100px;margin:0 auto;padding:28px 16px 8px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px)}
+h1 span{display:inline-block;background:var(--acc);color:#fff;padding:0 8px}
+header p{margin:6px 0 0;max-width:46ch}
+nav{max-width:1100px;margin:16px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px}
+.tab{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);background:var(--card);border:3px solid var(--ink);padding:8px 14px;min-height:44px;font-family:var(--pix);box-shadow:4px 4px 0 var(--ink)}
+.tab i{width:14px;height:14px;display:inline-block;border:2px solid var(--ink)}
+.tab[aria-current=page]{background:var(--ink);color:var(--bg)}
+.tab[aria-current=page] i{border-color:var(--bg)}
+</style>
+<header>
+  <div>
+    <h1>RNG <span>library</span></h1>
+    <p>Moneda, ruleta, números, dados... Pulsa y que decida la suerte.</p>
+  </div>
+</header>
+<nav id="nav">
+  <a class="tab" href="#moneda"><i style="background:var(--yel)"></i>Moneda</a>
+  <a class="tab" href="#ruleta"><i style="background:var(--acc)"></i>Ruleta</a>
+  <a class="tab" href="#numeros"><i style="background:var(--blu)"></i>Números</a>
+  <a class="tab" href="#dados"><i style="background:var(--grn)"></i>Dados</a>
+  <a class="tab" href="#rusa"><i style="background:#7a4a24"></i>Rusa</a>
+  <a class="tab" href="#anguilas"><i style="background:#2e7d6b"></i>Anguilas</a>
+  <a class="tab" href="#equipos"><i style="background:#ff8fc7"></i>Equipos</a>
+  <a class="tab" href="#pajitas"><i style="background:#ff9f1c"></i>Pajitas</a>
+  <a class="tab" href="#baraja"><i style="background:#9b6bff"></i>Baraja</a>
+  <a class="tab" href="#minas"><i style="background:#3fd0e0"></i>Minas</a>
+  <a class="tab" href="#bomba"><i style="background:#111"></i>Bomba</a>
+  <a class="tab" href="#botella"><i style="background:#19b36b"></i>Botella</a>
+</nav>
+
+<style>
+main{max-width:1100px;margin:24px auto 48px;padding:0 16px}
+.game{display:none;padding:clamp(16px,3vw,32px)}
+.game.on{display:grid;gap:24px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media(max-width:760px){.game.on{grid-template-columns:minmax(0,1fr)}}
+.game h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+.stage{display:grid;place-items:center;min-height:320px;border:3px solid var(--ink);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;padding:20px}
+.side{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.big{font-family:var(--pix);font-size:clamp(28px,5vw,44px);line-height:1.05}
+.muted{opacity:.7;font-size:14px}
+.hist{display:flex;flex-wrap:wrap;gap:4px}
+.hist b{width:26px;height:26px;display:grid;place-items:center;border:2px solid var(--ink);font:700 12px var(--pix)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{border:3px solid var(--ink);padding:10px}
+.stat .pix{font-size:44px}
+.bar{height:14px;border:2px solid var(--ink);display:flex}
+.bar div{transition:width .3s}
+label{font-weight:600}
+</style>
+<main>
+
+<section class="game box" id="g-moneda">
+  <div class="stage">
+    <svg id="coin" width="224" height="224" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-label="Moneda"></svg>
+  </div>
+  <div class="side">
+    <div><h2>Moneda</h2><p>Cara o cruz, al 50%.</p></div>
+    <div class="big" id="coinRes" aria-live="polite">¿Cara o cruz?</div>
+    <div class="row"><button class="btn" id="flip">Lanzar</button><button class="btn alt" id="coinReset">Reiniciar</button></div>
+    <div class="stats">
+      <div class="stat"><div class="muted">Caras</div><div class="pix" id="nCara">0</div></div>
+      <div class="stat"><div class="muted">Cruces</div><div class="pix" id="nCruz">0</div></div>
+    </div>
+    <div class="bar"><div id="barCara" style="background:var(--yel);width:50%"></div><div id="barCruz" style="background:var(--acc);width:50%"></div></div>
+    <div><div class="muted">Últimas tiradas</div><div class="hist" id="coinHist"></div></div>
+  </div>
+</section>
+
+<style>
+#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;width:100%;align-self:start}
+.tile{aspect-ratio:1;border:3px solid var(--ink);display:grid;place-items:center;text-align:center;padding:8px;font-weight:600;color:#111;overflow-wrap:anywhere;transition:transform .08s}
+.tile.hit{outline:5px solid var(--ink);outline-offset:-10px;transform:scale(1.06);box-shadow:5px 5px 0 var(--ink)}
+.tile.dim{opacity:.35}
+.opts{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;padding-right:4px}
+.opt{display:flex;gap:6px;align-items:center}
+.opt i{width:20px;height:20px;border:2px solid var(--ink);flex:none}
+.opt input{min-height:38px;padding:4px 8px}
+.x{width:38px;height:38px;flex:none;border:3px solid var(--ink);background:var(--card);font:700 14px var(--pix);cursor:pointer}
+</style>
+<section class="game box" id="g-ruleta">
+  <div class="stage"><div id="board"></div></div>
+  <div class="side">
+    <div><h2>Ruleta</h2><p>La luz salta de casilla en casilla hasta pararse en una.</p></div>
+    <div class="big" id="rulRes" aria-live="polite">Gira la ruleta</div>
+    <div class="row"><button class="btn" id="spin">Girar</button>
+      <label class="row" style="gap:6px"><input type="checkbox" id="elim" style="width:22px;height:22px">Quitar la ganadora</label></div>
+    <form class="row" id="addForm" style="flex-wrap:nowrap"><input type="text" id="newOpt" placeholder="Nueva opción" maxlength="40"><button class="btn alt" type="submit">Añadir</button></form>
+    <div class="opts" id="opts"></div>
+    <div class="row"><span class="muted">Plantillas:</span>
+      <button class="btn alt" data-p="sino">Sí / No</button><button class="btn alt" data-p="comida">Comida</button><button class="btn alt" data-p="num">1–8</button></div>
+  </div>
+</section>
+
+<style>
+#g-numeros .stage{container-type:inline-size}
+#rngOut{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+#rngOut b{font:700 min(clamp(64px,15vw,150px),calc((100cqw - 48px) / (var(--d) * 1.05)))/1 var(--pix);max-width:100%;overflow-wrap:anywhere;background:var(--blu);color:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:14px 18px;min-width:1.6em;text-align:center}
+#rngOut.many b{font-size:min(clamp(32px,6vw,56px),calc((100cqw - 40px) / (var(--d) * 1.05)));padding:10px 14px;box-shadow:3px 3px 0 var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+<section class="game box" id="g-numeros">
+  <div class="stage"><div id="rngOut" aria-live="polite"><b>?</b></div></div>
+  <div class="side">
+    <div><h2>Números</h2><p>Generador de números aleatorios entre dos valores.</p></div>
+    <div class="grid2">
+      <label>Mínimo<input type="number" id="rMin" value="1"></label>
+      <label>Máximo<input type="number" id="rMax" value="100"></label>
+      <label>Cantidad<input type="number" id="rCnt" value="1" min="1" max="100"></label>
+      <label class="row" style="gap:6px;align-self:end;min-height:44px"><input type="checkbox" id="rUniq" style="width:22px;height:22px">Sin repetir</label>
+    </div>
+    <div class="row"><button class="btn" id="gen">Generar</button><button class="btn alt" id="sort">Ordenar</button><button class="btn alt" id="rReset">Reiniciar</button></div>
+    <div class="muted" id="rMsg"></div>
+    <div><div class="muted">Historial</div><div class="hist" id="rHist"></div></div>
+  </div>
+</section>
+
+<style>
+#dice{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.die{width:96px;height:96px;background:#fff;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10px;gap:4px}
+.die i{background:transparent}
+.die i.p{background:#111}
+.die.roll{animation:shake .5s steps(5)}
+@keyframes shake{0%{transform:rotate(0)}25%{transform:rotate(-12deg) translateY(-8px)}50%{transform:rotate(10deg)}75%{transform:rotate(-6deg) translateY(-4px)}100%{transform:rotate(0)}}
+</style>
+<section class="game box" id="g-dados">
+  <div class="stage"><div id="dice"></div></div>
+  <div class="side">
+    <div><h2>Dados</h2><p>De uno a seis dados de seis caras.</p></div>
+    <div class="big" id="diceRes" aria-live="polite">Total: –</div>
+    <div class="row"><button class="btn alt x" id="dMinus" aria-label="Menos dados">−</button><span class="pix" id="dN" style="font-size:24px">2</span><button class="btn alt x" id="dPlus" aria-label="Más dados">+</button><button class="btn" id="roll">Tirar</button></div>
+    <div><div class="muted">Totales anteriores</div><div class="hist" id="dHist"></div></div>
+  </div>
+</section>
+
+<style>
+[hidden]{display:none!important}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg .btn{box-shadow:3px 3px 0 var(--ink);min-width:56px}
+.seg .btn.sel{background:var(--ink);color:var(--bg)}
+#ruStage.bang{animation:flash .7s steps(4)}
+@keyframes flash{0%{background-color:#ff4d2e}100%{background-color:transparent}}
+#cylSvg{width:min(300px,72vw);height:auto}
+#revSvg{width:100%;max-width:620px;height:auto}
+#ruReveal svg{width:140px;height:auto}
+</style>
+<section class="game box" id="g-rusa">
+  <div class="stage" id="ruStage">
+    <svg id="cylSvg" viewBox="0 0 32 32" shape-rendering="crispEdges" role="img" aria-label="Tambor del revólver"></svg>
+    <svg id="revSvg" viewBox="0 0 56 28" shape-rendering="crispEdges" role="img" aria-label="Revólver visto de lado" hidden></svg>
+  </div>
+  <div class="side">
+    <div><h2>Rusa</h2><p id="ruDesc">Elige el tamaño del tambor y cuántas balas cargas.</p></div>
+    <div id="ruSetup" class="side">
+      <div><div class="muted">Tamaño del tambor</div><div class="seg" id="ruSize"><button class="btn alt" data-n="6">6</button><button class="btn alt" data-n="8">8</button><button class="btn alt" data-n="12">12</button></div></div>
+      <div><div class="muted">Balas</div><div class="row"><button class="btn alt x" id="bMinus" aria-label="Menos balas">−</button><span class="pix" id="bN" style="font-size:28px">1</span><button class="btn alt x" id="bPlus" aria-label="Más balas">+</button><span class="muted" id="ruOdds"></span></div></div>
+      <div><button class="btn" id="ruStart">Empezar</button></div>
+    </div>
+    <div id="ruPlay" class="side" hidden>
+      <div class="big" id="ruMsg" aria-live="polite">Tu turno</div>
+      <div class="row"><button class="btn" id="fire" style="background:var(--acc);color:#fff">Disparar</button><button class="btn alt" id="rotate">Girar</button></div>
+      <div class="stats">
+        <div class="stat"><div class="muted">Disparos</div><div class="pix" id="ruShots">0</div></div>
+        <div class="stat"><div class="muted">Balas</div><div class="pix" id="ruLeft">1</div></div>
+      </div>
+      <div id="ruReveal"></div>
+      <div class="row"><button class="btn alt" id="ruAgain">Otra partida</button><button class="btn alt" id="ruConfig">Configurar</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+#g-anguilas .stage{container-type:inline-size;padding:0;align-items:end;overflow:hidden}
+.pond{--s:min(30px,6.4cqw);position:relative;width:100%;height:calc(var(--s)*8 + 120px);display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--s)*.45);padding:0 8px 60px}
+.water{position:absolute;inset:auto 0 0;height:60px;background:#2f6bff;z-index:2}
+.water::before{content:'';position:absolute;inset:-6px 0 auto;height:6px;background:repeating-linear-gradient(90deg,#2f6bff 0 12px,transparent 12px 24px)}
+.water::after{content:'';position:absolute;inset:10px 0 auto;height:4px;background:repeating-linear-gradient(90deg,transparent 0 30px,#7fa4ff 30px 42px,transparent 42px 64px)}
+.col{position:relative;width:var(--s);height:100%;display:flex;flex-direction:column;justify-content:flex-end;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.col:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
+.eel{display:flex;flex-direction:column;transform:translateY(calc(100% + 70px))}
+.eel.up{transform:none;transition:transform calc(var(--n)*130ms + 120ms) steps(calc(var(--n) + 1))}
+.sg{display:block;width:var(--s);height:var(--s);background:var(--c);border:2px solid #111;margin-top:-2px;position:relative}
+.sg:nth-child(even){filter:brightness(1.18)}
+.sg.h{filter:none}
+.sg.h::before{content:'';position:absolute;width:34%;height:34%;right:14%;top:18%;background:#fff;box-shadow:inset -3px -3px 0 #111}
+.sg.h::after{content:'';position:absolute;width:50%;height:12%;left:12%;bottom:18%;background:#111}
+.tag{position:absolute;top:calc(100% + 14px);left:50%;translate:-50% 0;z-index:3;min-width:calc(var(--s) + 6px);padding:2px 4px;text-align:center;font:700 18px/1.2 var(--pix);color:#fff;border:2px solid transparent}
+.col.p1 .tag{background:var(--yel);color:#111;border-color:#111}
+.col.p2 .tag{background:var(--acc);color:#fff;border-color:#111}
+.mid{align-self:stretch;height:100%;border-left:3px dashed var(--ink);opacity:.35}
+.pl{display:inline-block;width:14px;height:14px;border:2px solid var(--ink);vertical-align:-2px;margin-right:6px}
+.stat.win{background:var(--ink);color:var(--bg)}
+.col:not(.out):hover .tag{border-color:#fff}
+.eel{--c:#6b7a5a}
+</style>
+<section class="game box" id="g-anguilas">
+  <div class="stage"><div class="pond" id="pond"></div></div>
+  <div class="side">
+    <div><h2>Anguilas</h2><p>Por turnos, cada jugador elige una anguila y la saca del agua: su número sale en amarillo para el jugador 1 y en rojo para el jugador 2. Cada una mide entre 1 y 8 secciones: gana quien sume más.</p></div>
+    <div><div class="muted">Número de anguilas</div><div class="seg" id="anSize"><button class="btn alt" data-n="4">4</button><button class="btn alt" data-n="6">6</button><button class="btn alt" data-n="8">8</button><button class="btn alt" data-n="10">10</button></div></div>
+    <div class="big" id="anRes" aria-live="polite" style="font-size:clamp(20px,3vw,28px)">Sácalas del agua</div>
+    <div class="row"><button class="btn" id="anNew">Nuevas anguilas</button></div>
+    <div class="stats">
+      <div class="stat" id="anS1"><div class="muted"><i class="pl" style="background:var(--yel)"></i>Jugador 1</div><div class="pix" id="an1">0</div></div>
+      <div class="stat" id="anS2"><div class="muted"><i class="pl" style="background:var(--acc)"></i>Jugador 2</div><div class="pix" id="an2">0</div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+#g-equipos .stage{align-items:start}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;width:100%}
+.team{border:3px solid var(--ink);background:var(--card);box-shadow:4px 4px 0 var(--ink)}
+.team h3{margin:0;padding:6px 10px;font:700 16px var(--pix);background:var(--tc);color:var(--tf);border-bottom:3px solid var(--ink)}
+.team ul{list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:6px}
+.team li{border:2px solid var(--ink);padding:4px 8px;overflow-wrap:anywhere;animation:pop .25s steps(3)}
+@keyframes pop{from{transform:scale(.3)}}
+textarea{width:100%;min-height:170px;border:3px solid var(--ink);background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:10px;border-radius:0;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+</style>
+<section class="game box" id="g-equipos">
+  <div class="stage"><div class="teams" id="teams"><p class="muted">Aquí aparecerán los equipos.</p></div></div>
+  <div class="side">
+    <div><h2>Equipos</h2><p>Escribe un nombre por línea y reparte a la gente al azar.</p></div>
+    <label>Nombres <span class="muted" id="eqCount"></span><textarea id="eqNames"></textarea></label>
+    <div><div class="muted">Número de equipos</div><div class="row"><button class="btn alt x" id="eqMinus" aria-label="Menos equipos">−</button><span class="pix" id="eqN" style="font-size:28px">2</span><button class="btn alt x" id="eqPlus" aria-label="Más equipos">+</button></div></div>
+    <div class="row"><button class="btn" id="eqGo">Hacer equipos</button><button class="btn alt" id="eqCopy">Copiar</button></div>
+    <div class="muted" id="eqMsg" aria-live="polite"></div>
+  </div>
+</section>
+
+<style>
+#g-pajitas .stage{container-type:inline-size;padding:0;overflow:hidden}
+.straws{--s:min(26px,5.5cqw);position:relative;width:100%;height:calc(var(--s)*19 + 16px);display:flex;justify-content:center;align-items:flex-start;gap:calc(var(--s)*.7);padding-top:calc(var(--s)*10)}
+.cup{pointer-events:none;position:absolute;left:8%;right:8%;bottom:0;height:calc(var(--s)*8 + 16px);background:#dfe6ee;border:3px solid #111;border-bottom:0;z-index:2;background-image:repeating-linear-gradient(90deg,transparent 0 18px,#c4ced9 18px 24px)}
+.straw{position:relative;width:var(--s);background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:inherit}
+.straw:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
+.stk{display:flex;flex-direction:column;align-items:center;transition:transform .5s steps(6)}
+.straw.out .stk{transform:translateY(calc(var(--s)*-9.5))}
+.stk i{display:block;width:calc(var(--s)*.6);height:var(--s);border:2px solid #111;margin-top:-2px;background:#fff}
+.stk i:nth-child(odd){background:var(--c)}
+.straw .tag{pointer-events:none;position:absolute;top:calc(var(--s)*1.6);z-index:3;min-width:calc(var(--s) + 10px);padding:2px 4px;text-align:center;font:700 15px/1.2 var(--pix);color:#111;background:#fff;border:2px solid #111}
+.straw.short .tag{background:var(--acc);color:#fff}
+.straw.rest{opacity:.55}
+</style>
+<section class="game box" id="g-pajitas">
+  <div class="stage"><div class="straws" id="straws"></div></div>
+  <div class="side">
+    <div><h2>Pajitas</h2><p>Todas son largas menos una. Por turnos, cada jugador saca una pajita: a quien le toque la corta, pierde.</p></div>
+    <div><div class="muted">Jugadores</div><div class="row"><button class="btn alt x" id="pjMinus" aria-label="Menos jugadores">−</button><span class="pix" id="pjN" style="font-size:28px">4</span><button class="btn alt x" id="pjPlus" aria-label="Más jugadores">+</button></div></div>
+    <div class="big" id="pjRes" aria-live="polite" style="font-size:clamp(20px,3vw,28px)"></div>
+    <div><button class="btn" id="pjNew">Nueva ronda</button></div>
+  </div>
+</section>
+
+<style>
+#g-baraja .stage{container-type:inline-size}
+.table{display:flex;gap:clamp(16px,6cqw,48px);align-items:center;justify-content:center;flex-wrap:wrap}
+.card,.back{width:min(180px,38cqw);aspect-ratio:5/7.6;border:3px solid #111;box-shadow:6px 6px 0 #111}
+.back{background:repeating-conic-gradient(#d1301f 0 25%,#fff 0 50%) 0 0/16px 16px;display:grid;place-items:center}
+.back b{background:#fff;color:#111;border:3px solid #111;font:700 22px var(--pix);padding:4px 10px}
+.back.empty{background:none;border-style:dashed;box-shadow:none}
+.card{background:#fff;color:#111;box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 9px var(--sc),6px 6px 0 #111;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px 12px;animation:flipin .35s steps(4)}
+@keyframes flipin{from{transform:scaleX(0)}}
+.card .n{align-self:flex-start;font:700 clamp(20px,5cqw,30px)/1 var(--pix);color:var(--sc)}
+.card svg{width:62%;height:auto}
+.card .nm{font:700 clamp(11px,2.6cqw,15px)/1.2 var(--pix);text-align:center}
+.card.blank{animation:none;--sc:#ccc}
+.mini{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--ink);padding:0 6px;font:700 12px/22px var(--pix)}
+.mini{background:#fff}.mini svg{width:12px;height:12px}
+</style>
+<section class="game box" id="g-baraja">
+  <div class="stage"><div class="table"><div class="back" id="bkDeck"><b id="bkLeft">52</b></div><div id="bkCard"><div class="card blank"><span class="n"></span><span class="nm">Saca una carta</span><span></span></div></div></div></div>
+  <div class="side">
+    <div><h2>Baraja</h2><p>Baraja de 52 cartas: corazones, diamantes, tréboles y picas.</p></div>
+    <div class="big" id="bkRes" aria-live="polite" style="font-size:clamp(20px,3vw,28px)">Mazo barajado</div>
+    <div class="row"><button class="btn" id="bkDraw">Sacar carta</button><button class="btn alt" id="bkShuffle">Barajar</button></div>
+    <label class="row" style="gap:6px"><input type="checkbox" id="bkRepo" style="width:22px;height:22px">Devolver cada carta al mazo</label>
+    <div><div class="muted">Cartas sacadas</div><div class="hist" id="bkHist"></div></div>
+  </div>
+</section>
+
+<style>
+.mgrid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;width:min(100%,430px)}
+.mt{aspect-ratio:1;border:3px solid #111;background:#c4ced9;box-shadow:inset 3px 3px 0 #e8eef4,inset -3px -3px 0 #8a96a3;cursor:pointer;display:grid;place-items:center;padding:0;font:700 13px var(--pix);color:#111}
+.mt:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.mt.safe{background:#19b36b;box-shadow:none;cursor:default}
+.mt.boom{background:var(--acc);box-shadow:none}
+.mt.mine{background:#e8e8e8;box-shadow:none}
+.mt svg{width:70%;height:auto}
+</style>
+<section class="game box" id="g-minas">
+  <div class="stage"><div class="mgrid" id="mgrid"></div></div>
+  <div class="side">
+    <div><h2>Minas</h2><p>Por turnos, cada jugador destapa una casilla. Quien pise una mina, pierde.</p></div>
+    <div class="grid2">
+      <div><div class="muted">Tamaño</div><div class="seg" id="mSize"><button class="btn alt" data-n="4">4</button><button class="btn alt" data-n="5">5</button><button class="btn alt" data-n="6">6</button></div></div>
+      <div><div class="muted">Minas</div><div class="row"><button class="btn alt x" id="mmMinus" aria-label="Menos minas">−</button><span class="pix" id="mmN" style="font-size:24px">3</span><button class="btn alt x" id="mmPlus" aria-label="Más minas">+</button></div></div>
+      <div><div class="muted">Jugadores</div><div class="row"><button class="btn alt x" id="mpMinus" aria-label="Menos jugadores">−</button><span class="pix" id="mpN" style="font-size:24px">2</span><button class="btn alt x" id="mpPlus" aria-label="Más jugadores">+</button></div></div>
+    </div>
+    <div class="big" id="mRes" aria-live="polite" style="font-size:clamp(20px,3vw,28px)"></div>
+    <div><button class="btn" id="mNew">Nueva partida</button></div>
+  </div>
+</section>
+
+<style>
+#bombSvg{width:min(260px,60%);height:auto}
+#bombSvg.tick{animation:wob .5s steps(2) infinite}
+@keyframes wob{50%{transform:rotate(-6deg) scale(1.04)}}
+#bStage.bang{animation:flash .9s steps(5)}
+</style>
+<section class="game box" id="g-bomba">
+  <div class="stage" id="bStage"><svg id="bombSvg" viewBox="0 0 12 12" shape-rendering="crispEdges" role="img" aria-label="Bomba"></svg></div>
+  <div class="side">
+    <div><h2>Bomba</h2><p>Enciende la mecha y pasaos el móvil. Explota en un momento secreto: a quien le pille, pierde.</p></div>
+    <div><div class="muted">Tiempo de la mecha</div><div class="seg" id="bRange"><button class="btn alt" data-r="10,30">10–30 s</button><button class="btn alt" data-r="20,60">20–60 s</button><button class="btn alt" data-r="30,120">30–120 s</button></div></div>
+    <div class="big" id="bRes" aria-live="polite" style="font-size:clamp(24px,4vw,36px)">Lista</div>
+    <div class="row"><button class="btn" id="bGo" style="background:var(--acc);color:#fff">Encender</button><button class="btn alt" id="bStop">Apagar</button></div>
+  </div>
+</section>
+
+<style>
+.ring{position:relative;width:min(100%,440px);aspect-ratio:1}
+.seat{position:absolute;width:15%;aspect-ratio:1;translate:-50% -50%;border:3px solid #111;box-shadow:3px 3px 0 #111;display:grid;place-items:center;font:700 clamp(13px,3.2cqw,18px) var(--pix);color:#111;transition:transform .2s}
+.seat.hit{transform:scale(1.25);outline:4px solid var(--ink);outline-offset:3px}
+.bottle{position:absolute;left:50%;top:50%;width:58%;aspect-ratio:1;translate:-50% -50%;transition:transform 4s cubic-bezier(.12,.75,.1,1)}
+.bottle svg{width:100%;height:100%}
+#g-botella .stage{container-type:inline-size}
+</style>
+<section class="game box" id="g-botella">
+  <div class="stage"><div class="ring" id="ring"><div class="bottle" id="bottle"></div></div></div>
+  <div class="side">
+    <div><h2>Botella</h2><p>Gira la botella y mira a quién apunta.</p></div>
+    <div><div class="muted">Jugadores</div><div class="row"><button class="btn alt x" id="btMinus" aria-label="Menos jugadores">−</button><span class="pix" id="btN" style="font-size:28px">6</span><button class="btn alt x" id="btPlus" aria-label="Más jugadores">+</button></div></div>
+    <div class="big" id="btRes" aria-live="polite" style="font-size:clamp(20px,3vw,28px)">¡A girar!</div>
+    <div><button class="btn" id="btSpin">Girar</button></div>
+    <div><div class="muted">Últimos elegidos</div><div class="hist" id="btHist"></div></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=n=>{const big=n>2**32,a=new Uint32Array(2),lim=Math.floor((big?2**53:2**32)/n)*n;let x;do{crypto.getRandomValues(a);x=big?a[0]*2**21+(a[1]>>>11):a[0]}while(x>=lim);return x%n};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pushHist=(el,html,max=24)=>{el.insertAdjacentHTML('afterbegin',html);while(el.children.length>max)el.lastChild.remove()};
+
+/* tabs */
+const games=['moneda','ruleta','numeros','dados','rusa','anguilas','equipos','pajitas','baraja','minas','bomba','botella'];
+function route(){const g=games.includes(location.hash.slice(1))?location.hash.slice(1):'moneda';
+  games.forEach(x=>$('g-'+x).classList.toggle('on',x===g));
+  document.querySelectorAll('.tab').forEach(t=>t.hash==='#'+g?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'))}
+addEventListener('hashchange',route);route();
+
+/* moneda */
+const G={cara:["........","..#..#..","..#..#..","........",".#....#.","..####..","........","........"],
+         cruz:["...##...","...##...",".######.",".######.","...##...","...##...","...##...","........"]};
+function drawCoin(face,squash=1){let s='';
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x-7.5,y-7.5);if(d>7.9)continue;
+    let c=d>6.6?'#b8860b':'#ffd23f';
+    if(d<=6.6&&d>5.8&&(x+y)%2)c='#f2b705';
+    const gx=x-4,gy=y-4;if(face&&gx>=0&&gx<8&&gy>=0&&gy<8&&G[face][gy][gx]==='#')c='#7a5200';
+    s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`}
+  $('coin').innerHTML=`<g transform="translate(0 ${8-8*squash}) scale(1 ${squash})">${s}</g>`}
+drawCoin('cara');
+let cc={cara:0,cruz:0},busyCoin=false;
+function coinStats(){const t=cc.cara+cc.cruz||1;$('nCara').textContent=cc.cara;$('nCruz').textContent=cc.cruz;
+  $('barCara').style.width=(cc.cara+cc.cruz?cc.cara/t*100:50)+'%';$('barCruz').style.width=(cc.cara+cc.cruz?cc.cruz/t*100:50)+'%'}
+$('flip').onclick=async()=>{if(busyCoin)return;busyCoin=true;$('flip').disabled=true;$('coinRes').textContent='…';
+  const res=rnd(2)?'cara':'cruz',still=matchMedia('(prefers-reduced-motion:reduce)').matches,frames=still?0:28;
+  for(let i=0;i<frames;i++){const sq=Math.abs(Math.cos(i*0.55));drawCoin(sq<.3?null:(i%12<6?'cara':'cruz'),Math.max(sq,.08));await sleep(28+i*2)}
+  drawCoin(res);cc[res]++;coinStats();$('coinRes').textContent=res==='cara'?'¡Cara!':'¡Cruz!';
+  pushHist($('coinHist'),`<b style="background:${res==='cara'?'var(--yel)':'var(--acc)'};color:#111">${res==='cara'?'C':'X'}</b>`);
+  busyCoin=false;$('flip').disabled=false};
+$('coinReset').onclick=()=>{cc={cara:0,cruz:0};coinStats();$('coinHist').innerHTML='';$('coinRes').textContent='¿Cara o cruz?';drawCoin('cara')};
+
+/* ruleta */
+const COLS=['#ffd23f','#ff4d2e','#2f6bff','#19b36b','#ff8fc7','#9b6bff','#3fd0e0','#ff9f1c'];
+const PRE={sino:['Sí','No'],comida:['Pizza','Sushi','Hamburguesa','Tacos','Paella','Ensalada'],num:['1','2','3','4','5','6','7','8']};
+let opts=store.get('azar.ruleta',['Opción A','Opción B','Opción C','Opción D','Opción E','Opción F']),busyR=false;
+const save=()=>store.set('azar.ruleta',opts);
+const tc=i=>{const c=COLS[i%COLS.length];return['#2f6bff','#ff4d2e','#9b6bff','#19b36b'].includes(c)?'#fff':'#111'};
+function renderR(){
+  $('board').innerHTML=opts.map((o,i)=>`<div class="tile" style="background:${COLS[i%COLS.length]};color:${tc(i)}">${esc(o)}</div>`).join('')||'<p class="muted">Añade opciones para empezar.</p>';
+  $('opts').innerHTML=opts.map((o,i)=>`<div class="opt"><i style="background:${COLS[i%COLS.length]}"></i><input type="text" data-i="${i}" value="${esc(o)}" aria-label="Opción ${i+1}"><button class="x" data-del="${i}" aria-label="Quitar">×</button></div>`).join('');
+  $('spin').disabled=opts.length<2}
+$('opts').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;opts[i]=e.target.value;save();$('board').children[i].textContent=e.target.value});
+$('opts').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null||busyR)return;opts.splice(i,1);save();renderR()});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('newOpt').value.trim();if(!v||busyR)return;opts.push(v);save();renderR();$('newOpt').value='';$('newOpt').focus()});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(busyR)return;opts=[...PRE[b.dataset.p]];save();renderR();$('rulRes').textContent='Gira la ruleta'});
+$('spin').onclick=async()=>{if(busyR||opts.length<2)return;busyR=true;$('spin').disabled=true;$('rulRes').textContent='Girando…';
+  const n=opts.length,win=rnd(n),tiles=[...$('board').children];tiles.forEach(t=>t.classList.remove('hit','dim'));
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,steps=still?0:n*3+win+(n<4?n*2:0);
+  let cur=0;for(let s=0;s<=steps;s++){cur=s%n;tiles.forEach((t,j)=>t.classList.toggle('hit',j===cur));await sleep(40+Math.pow(s/Math.max(steps,1),3)*320)}
+  if(still)tiles[win].classList.add('hit');
+  tiles.forEach((t,j)=>t.classList.toggle('dim',j!==win));
+  $('rulRes').textContent=opts[win];
+  if($('elim').checked){await sleep(1200);opts.splice(win,1);save();renderR()}
+  busyR=false;$('spin').disabled=opts.length<2};
+renderR();
+
+/* números */
+let last=[];
+function showNums(a){const o=$('rngOut');o.classList.toggle('many',a.length>3);o.innerHTML=a.map(v=>`<b style="--d:${String(v).length}">${v}</b>`).join('')}
+$('gen').onclick=async()=>{let lo=Math.ceil(+$('rMin').value),hi=Math.floor(+$('rMax').value),k=Math.max(1,Math.min(100,Math.floor(+$('rCnt').value||1)));
+  $('rMsg').textContent='';if(!Number.isFinite(lo)||!Number.isFinite(hi)){$('rMsg').textContent='Escribe un mínimo y un máximo.';return}
+  if(lo>hi)[lo,hi]=[hi,lo];const span=hi-lo+1;
+  if(!Number.isSafeInteger(lo)||!Number.isSafeInteger(hi)||span>2**52){$('rMsg').textContent='Rango demasiado grande: usa números de hasta 15 cifras.';return}
+  if($('rUniq').checked&&k>span){k=span;$('rMsg').textContent=`Solo hay ${span} números posibles; saco ${span}.`}
+  let out=[];if($('rUniq').checked){const set=new Set();while(set.size<k)set.add(lo+rnd(span));out=[...set]}else for(let i=0;i<k;i++)out.push(lo+rnd(span));
+  $('gen').disabled=true;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let f=0;f<10;f++){showNums(out.map(()=>lo+rnd(span)));await sleep(45)}
+  showNums(out);last=out;$('gen').disabled=false;
+  pushHist($('rHist'),out.length===1?`<b style="width:auto;padding:0 6px;background:var(--blu);color:#fff">${out[0]}</b>`:`<b style="width:auto;padding:0 6px">${out.length}×</b>`)};
+$('sort').onclick=()=>{if(last.length){last=[...last].sort((a,b)=>a-b);showNums(last)}};
+$('rReset').onclick=()=>{last=[];showNums(['?']);$('rHist').innerHTML='';$('rMsg').textContent=''};
+
+/* dados */
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+let nd=2;
+const die=v=>`<div class="die" aria-label="${v}">${Array.from({length:9},(_,i)=>`<i class="${PIPS[v].includes(i)?'p':''}"></i>`).join('')}</div>`;
+const drawDice=vals=>$('dice').innerHTML=vals.map(die).join('');
+drawDice(Array(nd).fill(6));
+const setN=d=>{nd=Math.max(1,Math.min(6,nd+d));$('dN').textContent=nd;drawDice(Array(nd).fill(6));$('diceRes').textContent='Total: –'};
+$('dMinus').onclick=()=>setN(-1);$('dPlus').onclick=()=>setN(1);
+$('roll').onclick=async()=>{$('roll').disabled=true;const vals=Array.from({length:nd},()=>1+rnd(6));
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){for(let f=0;f<6;f++){drawDice(vals.map(()=>1+rnd(6)));$('dice').querySelectorAll('.die').forEach(d=>d.classList.add('roll'));await sleep(80)}}
+  drawDice(vals);const t=vals.reduce((a,b)=>a+b,0);$('diceRes').textContent=`Total: ${t}`;
+  pushHist($('dHist'),`<b style="width:auto;padding:0 6px;background:var(--grn);color:#111">${t}</b>`);$('roll').disabled=false};
+/* rusa */
+let ruN=6,ruB=1,ch=[],cur=0,ruShots=0,ruBusy=false,off=0;
+const R=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+function cyl(n,st,hi=-1){let s='';
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){const d=Math.hypot(x-15.5,y-15.5);if(d>15.6)continue;
+    s+=R(x,y,1,1,d>14.4?'#3a3d42':((x*7+y*3)%11===0?'#9aa0a8':'#80868e'))}
+  const sz={6:6,8:5,12:4}[n],rad={6:9,8:9.5,12:10.5}[n];
+  st.forEach((v,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=Math.round(15.5+rad*Math.cos(a)-sz/2),y=Math.round(15.5+rad*Math.sin(a)-sz/2);
+    if(i===hi)s+=R(x-1,y-1,sz+2,sz+2,'#ff4d2e');
+    s+=R(x,y,sz,sz,'#1c1c1c');
+    if(v===1){s+=R(x+1,y+1,sz-2,sz-2,'#e0ad2a');const p=sz>4?2:1;s+=R(x+Math.floor((sz-p)/2),y+Math.floor((sz-p)/2),p,p,'#8a5a00')}
+    else if(v===2)s+=R(x+1,y+1,sz-2,sz-2,'#5a5a5a')});
+  return s+R(13,13,6,6,'#55595f')+R(15,15,2,2,'#222')}
+function revolver(flash=false){let s='';
+  [[7,12,7,4],[6,16,7,4],[5,20,7,4],[4,24,7,3]].forEach(([x,y,w,h])=>{s+=R(x,y,w,h,'#7a4a24');for(let j=y;j<y+h;j++)for(let i=x+1;i<x+w-1;i++)if((i+j)%2&&j>y)s+=R(i,j,1,1,'#5c3518')});
+  s+=R(8,3,3,2,'#33363a')+R(9,5,3,2,'#33363a')+R(11,3,2,1,'#2a2a2a');
+  s+=R(10,4,14,10,'#5d636b')+R(10,4,14,1,'#7a8089');
+  s+=R(14,14,1,4,'#4a4f56')+R(14,17,8,1,'#4a4f56')+R(21,14,1,4,'#4a4f56')+R(17,14,1,3,'#222');
+  s+=R(13,5,9,8,'#80868e')+R(13,5,1,8,'#6a7078')+R(21,5,1,8,'#6a7078');
+  for(let k=0;k<2;k++){const fy=5+(((k*4+off)%8)+8)%8;s+=R(14,fy,7,1,'#4a4f56')}
+  s+=R(13,5,9,1,'rgba(255,255,255,.4)')+R(13,12,9,1,'rgba(0,0,0,.35)');
+  s+=R(24,5,22,4,'#5d636b')+R(24,5,22,1,'#8a9099')+R(24,9,14,2,'#4a4f56')+R(46,5,1,4,'#222')+R(43,4,2,1,'#222');
+  if(flash)s+=R(47,4,3,6,'#fff3a0')+R(50,3,2,8,'#ffd23f')+R(52,5,3,4,'#ff9f1c')+R(48,1,1,3,'#ffd23f')+R(48,10,1,3,'#ffd23f')+R(54,6,2,2,'#ff4d2e')+R(50,0,1,2,'#ff9f1c')+R(50,12,1,2,'#ff9f1c');
+  $('revSvg').innerHTML=s}
+function ruSetupDraw(){ruB=Math.min(Math.max(ruB,1),ruN);$('bN').textContent=ruB;
+  document.querySelectorAll('#ruSize .btn').forEach(b=>b.classList.toggle('sel',+b.dataset.n===ruN));
+  $('cylSvg').innerHTML=cyl(ruN,Array.from({length:ruN},(_,i)=>i<ruB?1:0));
+  $('ruOdds').textContent=`${Math.round(ruB/ruN*100)}% por disparo`}
+document.querySelectorAll('#ruSize .btn').forEach(b=>b.onclick=()=>{ruN=+b.dataset.n;ruSetupDraw()});
+$('bMinus').onclick=()=>{ruB--;ruSetupDraw()};$('bPlus').onclick=()=>{ruB++;ruSetupDraw()};
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const left=()=>ch.filter(v=>v===1).length;
+function ruStats(){$('ruShots').textContent=ruShots;$('ruLeft').textContent=left()}
+function ruLock(b){ruBusy=b;$('fire').disabled=b||!left();$('rotate').disabled=b||!left()}
+async function turn(steps,ms){if(still()){off+=steps;revolver();return}for(let i=0;i<steps;i++){off++;revolver();await sleep(ms)}}
+function ruNew(){const pos=[];while(pos.length<ruB){const p=rnd(ruN);if(!pos.includes(p))pos.push(p)}
+  ch=Array.from({length:ruN},(_,i)=>pos.includes(i)?1:0);cur=0;ruShots=0;off=0;
+  $('ruSetup').hidden=true;$('ruPlay').hidden=false;$('cylSvg').toggleAttribute('hidden',true);$('revSvg').toggleAttribute('hidden',false);
+  $('ruDesc').textContent=`Tambor de ${ruN} con ${ruB} ${ruB>1?'balas':'bala'}. Dispara o gira.`;
+  $('ruMsg').textContent='Tu turno';$('ruReveal').innerHTML='';revolver();ruStats();ruLock(false)}
+$('ruStart').onclick=ruNew;$('ruAgain').onclick=ruNew;
+$('ruConfig').onclick=()=>{$('ruSetup').hidden=false;$('ruPlay').hidden=true;$('cylSvg').toggleAttribute('hidden',false);$('revSvg').toggleAttribute('hidden',true);$('ruDesc').textContent='Elige el tamaño del tambor y cuántas balas cargas.';ruSetupDraw()};
+$('fire').onclick=async()=>{if(ruBusy||!left())return;ruLock(true);ruShots++;
+  await sleep(120);
+  if(ch[cur]===1){ch[cur]=2;revolver(true);$('ruStage').classList.remove('bang');void $('ruStage').offsetWidth;$('ruStage').classList.add('bang');
+    $('ruMsg').textContent='¡BANG!';await sleep(500);revolver();
+    if(!left()){$('ruMsg').textContent='¡BANG! Sin balas';$('ruReveal').innerHTML=`<div class="muted">Así estaba el tambor</div><svg viewBox="0 0 32 32" shape-rendering="crispEdges">${cyl(ruN,ch,cur)}</svg>`}}
+  else $('ruMsg').textContent='Clic. Te salvas';
+  cur=(cur+1)%ruN;await turn(3,40);ruStats();ruLock(false)};
+$('rotate').onclick=async()=>{if(ruBusy||!left())return;ruLock(true);$('ruMsg').textContent='Girando…';
+  const r=1+rnd(ruN);cur=(cur+r)%ruN;await turn(r*3+9*2,28);$('ruMsg').textContent='Tambor girado';ruLock(false)};
+ruSetupDraw();
+
+/* anguilas */
+const EC=['#3c8d2f','#6b8e23','#2e7d6b','#8a7a2a','#4f7f3f','#1f6f5a','#7d5a2a','#5c8a3a','#3f6f7f','#8a6a3a'];
+let anN=6,an=[],anOut=[],anOwn=[],anTurn=1,anBusy=false;
+function anRender(){document.querySelectorAll('#anSize .btn').forEach(b=>b.classList.toggle('sel',+b.dataset.n===anN));
+  const h=an.map((L,i)=>`<button class="col" data-i="${i}" aria-label="Anguila ${i+1}"><span class="eel" style="--n:${L};--c:${EC[i%EC.length]}"><span class="sg h"></span>${'<span class="sg"></span>'.repeat(L-1)}</span><span class="tag">?</span></button>`);
+$('pond').innerHTML='<div class="water"></div>'+h.join('');
+  anTurnMsg();anScore()}
+function anNewGame(){an=Array.from({length:anN},()=>1+rnd(8));anOut=Array(anN).fill(false);anOwn=Array(anN).fill(0);anTurn=1;anRender()}
+function anTurnMsg(){$('anRes').innerHTML=`<i class="pl" style="background:${anTurn===1?'var(--yel)':'var(--acc)'}"></i>Elige, jugador ${anTurn}`}
+function anScore(){let a=0,b=0;an.forEach((L,i)=>{if(anOwn[i]===1)a+=L;else if(anOwn[i]===2)b+=L});$('an1').textContent=a;$('an2').textContent=b;
+  $('anS1').classList.remove('win');$('anS2').classList.remove('win');return[a,b]}
+function anFinish(){const[a,b]=anScore();
+  if(a!==b)$(a>b?'anS1':'anS2').classList.add('win');
+  $('anRes').textContent=a===b?`¡Empate a ${a}!`:`¡Gana el jugador ${a>b?1:2}! (${Math.max(a,b)} a ${Math.min(a,b)})`}
+async function anPull(i){if(anOut[i]||anBusy)return;anBusy=true;anOut[i]=true;const p=anTurn;anOwn[i]=p;
+  const c=$('pond').querySelectorAll('.col')[i],e=c.querySelector('.eel');c.classList.add('out','p'+p);
+  e.classList.add('up');
+  await sleep(still()?0:an[i]*130+120);c.querySelector('.tag').textContent=an[i];anScore();
+  anTurn=3-p;anBusy=false;if(anOut.every(Boolean))anFinish();else anTurnMsg()}
+$('pond').addEventListener('click',e=>{const c=e.target.closest('.col');if(c)anPull(+c.dataset.i)});
+document.querySelectorAll('#anSize .btn').forEach(b=>b.onclick=()=>{if(anBusy)return;anN=+b.dataset.n;anNewGame()});
+$('anNew').onclick=()=>{if(!anBusy)anNewGame()};
+anNewGame();
+
+/* equipos */
+const TC=[['#ffd23f','#111'],['#ff4d2e','#fff'],['#2f6bff','#fff'],['#19b36b','#111'],['#ff8fc7','#111'],['#9b6bff','#fff']];
+let eqN=store.get('azar.eqN',2),eqLast=[];
+$('eqNames').value=store.get('azar.eqNames','Ana\nBruno\nCarla\nDavid\nElena\nFran\nGabi\nHugo');
+const eqList=()=>$('eqNames').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean);
+const eqCount=()=>{const n=eqList().length;$('eqCount').textContent=`(${n})`};
+$('eqNames').addEventListener('input',()=>{store.set('azar.eqNames',$('eqNames').value);eqCount()});
+const eqSet=d=>{eqN=Math.max(2,Math.min(6,eqN+d));$('eqN').textContent=eqN;store.set('azar.eqN',eqN)};
+$('eqMinus').onclick=()=>eqSet(-1);$('eqPlus').onclick=()=>eqSet(1);eqSet(0);eqCount();
+let eqBusy=false;
+$('eqGo').onclick=async()=>{if(eqBusy)return;const names=eqList();$('eqMsg').textContent='';
+  if(names.length<eqN){$('eqMsg').textContent=`Necesitas al menos ${eqN} nombres para ${eqN} equipos.`;return}
+  eqBusy=true;$('eqGo').disabled=true;
+  for(let i=names.length-1;i>0;i--){const j=rnd(i+1);[names[i],names[j]]=[names[j],names[i]]}
+  const start=rnd(eqN);eqLast=Array.from({length:eqN},()=>[]);
+  $('teams').innerHTML=eqLast.map((_,t)=>`<div class="team" style="--tc:${TC[t][0]};--tf:${TC[t][1]}"><h3>Equipo ${t+1}</h3><ul id="eqT${t}"></ul></div>`).join('');
+  for(let i=0;i<names.length;i++){const t=(start+i)%eqN;eqLast[t].push(names[i]);
+    const li=document.createElement('li');li.textContent=names[i];$('eqT'+t).appendChild(li);await sleep(still()?0:110)}
+  eqBusy=false;$('eqGo').disabled=false};
+$('eqCopy').onclick=async()=>{if(!eqLast.length){$('eqMsg').textContent='Primero haz los equipos.';return}
+  const txt=eqLast.map((m,t)=>`Equipo ${t+1}: ${m.join(', ')}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('eqMsg').textContent='Equipos copiados.'}catch(e){$('eqMsg').textContent='No se ha podido copiar.'}};
+
+/* pajitas */
+let pjN=4,pj=[],pjOwn=[],pjTurn=1,pjBusy=false,pjDone=false;
+const PC=['#ff4d2e','#2f6bff','#19b36b','#ff9f1c','#9b6bff','#ff8fc7','#3fd0e0','#ffd23f','#ff4d2e','#2f6bff'];
+function pjNew(){const sh=rnd(pjN);pj=Array.from({length:pjN},(_,i)=>i===sh?3:9);pjOwn=Array(pjN).fill(0);pjTurn=1;pjDone=false;pjBusy=false;
+  $('straws').innerHTML='<div class="cup"></div>'+pj.map((L,i)=>`<button class="straw" data-i="${i}" aria-label="Pajita ${i+1}"><span class="stk" style="--c:${PC[i]}">${'<i></i>'.repeat(L)}</span><span class="tag">?</span></button>`).join('');
+  pjMsg()}
+const pjMsg=()=>$('pjRes').textContent=`Saca una pajita, jugador ${pjTurn}`;
+$('straws').addEventListener('click',async e=>{const b=e.target.closest('.straw');if(!b||pjBusy||pjDone)return;const i=+b.dataset.i;if(pjOwn[i])return;
+  pjBusy=true;pjOwn[i]=pjTurn;b.classList.add('out');b.querySelector('.tag').textContent='J'+pjTurn;await sleep(still()?0:550);
+  if(pj[i]===3){b.classList.add('short');pjDone=true;$('pjRes').textContent=`¡La corta es para el jugador ${pjTurn}!`;
+    await sleep(still()?0:500);document.querySelectorAll('.straw').forEach((s,j)=>{if(!pjOwn[j]){s.classList.add('out','rest');s.querySelector('.tag').textContent='–'}})}
+  else{pjTurn++;pjMsg()}
+  pjBusy=false});
+const pjSet=d=>{pjN=Math.max(2,Math.min(10,pjN+d));$('pjN').textContent=pjN;pjNew()};
+$('pjMinus').onclick=()=>pjSet(-1);$('pjPlus').onclick=()=>pjSet(1);$('pjNew').onclick=pjNew;pjNew();
+
+/* baraja */
+const SU=[
+ {k:'Corazones',c:'#d1301f',m:{R:'#d1301f'},b:[".RR...RR.","RRRR.RRRR","RRRRRRRRR","RRRRRRRRR",".RRRRRRR.","..RRRRR..","...RRR...","....R....","........."]},
+ {k:'Diamantes',c:'#d1301f',m:{R:'#d1301f'},b:["....R....","...RRR...","..RRRRR..",".RRRRRRR.","RRRRRRRRR",".RRRRRRR.","..RRRRR..","...RRR...","....R...."]},
+ {k:'Tréboles',c:'#111111',m:{K:'#111'},b:["...KKK...","..KKKKK..","...KKK...","KKK.K.KKK","KKKKKKKKK","KKK.K.KKK","....K....","...KKK...","........."]},
+ {k:'Picas',c:'#111111',m:{K:'#111'},b:["....K....","...KKK...","..KKKKK..",".KKKKKKK.","KKKKKKKKK","KKKKKKKKK",".KK.K.KK.","....K....","...KKK..."]}];
+const RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],RN={A:'As',J:'Jota',Q:'Reina',K:'Rey'};
+const ALL=SU.flatMap((u,si)=>RK.map(r=>({s:si,r})));
+const suitSvg=u=>`<svg viewBox="0 0 9 9" shape-rendering="crispEdges">${u.b.map((row,y)=>[...row].map((ch,x)=>ch==='.'?'':R(x,y,1,1,u.m[ch])).join('')).join('')}</svg>`;
+let deck=[];
+function bkShuffle(){deck=[...ALL];for(let i=deck.length-1;i>0;i--){const j=rnd(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}
+  $('bkHist').innerHTML='';$('bkRes').textContent='Mazo barajado';$('bkCard').innerHTML='<div class="card blank"><span class="n"></span><span class="nm">Saca una carta</span><span></span></div>';bkLeft()}
+function bkLeft(){const n=$('bkRepo').checked?ALL.length:deck.length;$('bkLeft').textContent=n;$('bkDeck').classList.toggle('empty',!n);$('bkDraw').disabled=!n}
+$('bkDraw').onclick=()=>{let c;if($('bkRepo').checked)c=ALL[rnd(ALL.length)];else{if(!deck.length)return;c=deck.pop()}
+  const u=SU[c.s],name=`${RN[c.r]||c.r} de ${u.k.toLowerCase()}`;
+  $('bkCard').innerHTML=`<div class="card" style="--sc:${u.c}"><span class="n">${c.r}</span>${suitSvg(u)}<span class="nm">${name}</span></div>`;
+  $('bkRes').textContent=name.charAt(0).toUpperCase()+name.slice(1);
+  pushHist($('bkHist'),`<span class="mini" style="color:${u.c}">${suitSvg(u)}${c.r}</span>`,40);bkLeft()};
+$('bkShuffle').onclick=bkShuffle;$('bkRepo').onchange=bkLeft;bkShuffle();
+
+const bm=(rows,m)=>`<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges">${rows.map((row,y)=>[...row].map((ch,x)=>ch==='.'?'':R(x,y,1,1,m[ch])).join('')).join('')}</svg>`;
+const MINE=bm(["...K...","..KKK..",".KWKKK.","KKKKKKK",".KKKKK.","..KKK..","...K..."],{K:'#111',W:'#fff'});
+
+/* minas */
+let mN=5,mM=3,mP=2,mg=[],mTurn=1,mOver=false;
+function mNew(){mM=Math.max(1,Math.min(mN*mN-1,mM));$('mmN').textContent=mM;$('mpN').textContent=mP;
+  document.querySelectorAll('#mSize .btn').forEach(b=>b.classList.toggle('sel',+b.dataset.n===mN));
+  const pos=new Set();while(pos.size<mM)pos.add(rnd(mN*mN));
+  mg=Array.from({length:mN*mN},(_,i)=>({mine:pos.has(i),open:false}));mTurn=1;mOver=false;
+  $('mgrid').style.setProperty('--n',mN);
+  $('mgrid').innerHTML=mg.map((_,i)=>`<button class="mt" data-i="${i}" aria-label="Casilla ${i+1}"></button>`).join('');mMsg()}
+const mMsg=()=>$('mRes').textContent=`Turno del jugador ${mTurn}`;
+function mEnd(who,txt){mOver=true;$('mRes').textContent=txt;
+  document.querySelectorAll('.mt').forEach((b,i)=>{if(mg[i].mine&&!b.classList.contains('boom')){b.classList.add('mine');b.innerHTML=MINE}})}
+$('mgrid').addEventListener('click',e=>{const b=e.target.closest('.mt');if(!b||mOver)return;const c=mg[+b.dataset.i];if(c.open)return;c.open=true;
+  if(c.mine){b.classList.add('boom');b.innerHTML=MINE;mEnd(mTurn,`¡BOOM! Pierde el jugador ${mTurn}`);return}
+  b.classList.add('safe');b.textContent='J'+mTurn;mTurn=mTurn%mP+1;
+  if(mg.every(x=>x.mine||x.open))mEnd(mTurn,`Solo quedan minas: pierde el jugador ${mTurn}`);else mMsg()});
+document.querySelectorAll('#mSize .btn').forEach(b=>b.onclick=()=>{mN=+b.dataset.n;mNew()});
+$('mmMinus').onclick=()=>{mM--;mNew()};$('mmPlus').onclick=()=>{mM++;mNew()};
+$('mpMinus').onclick=()=>{mP=Math.max(2,mP-1);mNew()};$('mpPlus').onclick=()=>{mP=Math.min(6,mP+1);mNew()};
+$('mNew').onclick=mNew;mNew();
+
+/* bomba */
+const BOMB=["........YR..",".......Y....","......K.....",".....KK.....","...KKKKKK...","..KKKKKKKK..",".KKWKKKKKKK.",".KWKKKKKKKK.",".KKKKKKKKKK.",".KKKKKKKKKK.","..KKKKKKKK..","...KKKKKK..."];
+const BOOM=[".....Y......","..R..Y..R...","...RYYYR....",".Y.YOOOY.Y..","..YOORROOY..","YYYORRRROYYY","..YOORROOY..",".Y.YOOOY.Y..","...RYYYR....","..R..Y..R...",".....Y......","............"];
+const bCol={K:'#111',W:'#888',Y:'#ffd23f',R:'#ff4d2e',O:'#ff9f1c'};
+const bDraw=rows=>$('bombSvg').innerHTML=rows.map((row,y)=>[...row].map((ch,x)=>ch==='.'?'':R(x,y,1,1,bCol[ch])).join('')).join('');
+let bR=[10,30],bTimer=null;
+const bSel=()=>document.querySelectorAll('#bRange .btn').forEach(b=>b.classList.toggle('sel',b.dataset.r===bR.join(',')));
+document.querySelectorAll('#bRange .btn').forEach(b=>b.onclick=()=>{if(bTimer)return;bR=b.dataset.r.split(',').map(Number);bSel()});
+bSel();bDraw(BOMB);
+function bOff(msg){clearTimeout(bTimer);bTimer=null;$('bombSvg').classList.remove('tick');$('bGo').disabled=false;$('bRes').textContent=msg}
+$('bGo').onclick=()=>{if(bTimer)return;bDraw(BOMB);const ms=(bR[0]+rnd(bR[1]-bR[0]+1))*1000;
+  $('bGo').disabled=true;$('bombSvg').classList.add('tick');$('bRes').textContent='¡Pásala!';
+  bTimer=setTimeout(()=>{bOff('¡BOOM!');bDraw(BOOM);$('bStage').classList.remove('bang');void $('bStage').offsetWidth;$('bStage').classList.add('bang');
+    try{navigator.vibrate&&navigator.vibrate(400)}catch(e){}},ms)};
+$('bStop').onclick=()=>{bOff('Lista');bDraw(BOMB)};
+
+/* botella */
+const BOT=["..KKK..","..GgG..","..GgG..","..GgG..","..GgG..",".GGgGG.","GGgggGG","GgggggG","GgWgggG","GgWgggG","GgWgggG","GgggggG","GgggggG","GgggggG","GgggggG","GgggggG","GgggggG","GGGGGGG"];
+$('bottle').innerHTML=`<svg viewBox="-6.5 -1 20 20" shape-rendering="crispEdges">${BOT.map((row,y)=>[...row].map((ch,x)=>ch==='.'?'':R(x,y,1,1,{K:'#7a4a24',G:'#0f5a26',g:'#19b36b',W:'#bff0d0'}[ch])).join('')).join('')}</svg>`;
+const SC=['#ffd23f','#ff4d2e','#2f6bff','#19b36b','#ff8fc7','#9b6bff','#3fd0e0','#ff9f1c','#c4ced9','#ffd23f','#ff4d2e','#2f6bff'];
+let btN=6,btRot=0,btBusy=false;
+function btSeats(){$('ring').querySelectorAll('.seat').forEach(e=>e.remove());$('btN').textContent=btN;
+  for(let i=0;i<btN;i++){const a=(i/btN)*2*Math.PI-Math.PI/2,d=document.createElement('div');d.className='seat';
+    d.style.cssText=`left:${50+42*Math.cos(a)}%;top:${50+42*Math.sin(a)}%;background:${SC[i]}`;d.textContent=i+1;$('ring').appendChild(d)}}
+$('btMinus').onclick=()=>{if(btBusy)return;btN=Math.max(2,btN-1);btSeats()};$('btPlus').onclick=()=>{if(btBusy)return;btN=Math.min(12,btN+1);btSeats()};
+$('btSpin').onclick=async()=>{if(btBusy)return;btBusy=true;$('btSpin').disabled=true;$('btRes').textContent='Girando…';
+  const seats=[...$('ring').querySelectorAll('.seat')];seats.forEach(e=>e.classList.remove('hit'));
+  const t=rnd(btN),slot=360/btN,jit=(rnd(1000)/1000-.5)*slot*.6,target=(t*slot+jit+360)%360;
+  btRot+=360*(4+rnd(3))+((target-btRot%360)+360)%360;$('bottle').style.transform=`rotate(${btRot}deg)`;
+  await sleep(still()?0:4100);seats[t].classList.add('hit');$('btRes').textContent=`¡Le toca al ${t+1}!`;
+  pushHist($('btHist'),`<b style="background:${SC[t]};color:#111">${t+1}</b>`);btBusy=false;$('btSpin').disabled=false};
+btSeats();
+}
+</script>
+</body>
+</html>
