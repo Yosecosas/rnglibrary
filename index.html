@@ -69,6 +69,7 @@ main{max-width:1100px;margin:24px auto 48px;padding:0 16px}
 .game{display:none;padding:clamp(16px,3vw,32px)}
 .game.on{display:grid;gap:24px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 @media(max-width:760px){.game.on{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){main{padding:0 8px}.game{padding:12px}.box{box-shadow:5px 5px 0 var(--ink)}#g-anguilas .pond{gap:2px;padding-inline:2px}}
 .game h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
 .stage{display:grid;place-items:center;min-height:320px;border:3px solid var(--ink);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;padding:20px}
 .side{display:flex;flex-direction:column;gap:16px}
@@ -111,8 +112,8 @@ label{font-weight:600}
 .opts{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;padding-right:4px}
 .opt{display:flex;gap:6px;align-items:center}
 .opt i{width:20px;height:20px;border:2px solid var(--ink);flex:none}
-.opt input{min-height:38px;padding:4px 8px}
-.x{width:38px;height:38px;flex:none;border:3px solid var(--ink);background:var(--card);font:700 14px var(--pix);cursor:pointer}
+.opt input{min-height:44px;padding:4px 8px}
+.x{width:44px;height:44px;flex:none;border:3px solid var(--ink);background:var(--card);font:700 14px var(--pix);cursor:pointer}
 </style>
 <section class="game box" id="g-ruleta">
   <div class="stage"><div id="board"></div></div>
@@ -207,11 +208,11 @@ label{font-weight:600}
 
 <style>
 #g-anguilas .stage{container-type:inline-size;padding:0;align-items:end;overflow:hidden}
-.pond{--s:min(30px,6.4cqw);position:relative;width:100%;height:calc(var(--s)*8 + 120px);display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--s)*.45);padding:0 8px 60px}
+.pond{--s:min(32px,7cqw);position:relative;width:100%;height:calc(var(--s)*8 + 120px);display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--s)*.2);padding:0 6px 60px}
 .water{position:absolute;inset:auto 0 0;height:60px;background:#2f6bff;z-index:2}
 .water::before{content:'';position:absolute;inset:-6px 0 auto;height:6px;background:repeating-linear-gradient(90deg,#2f6bff 0 12px,transparent 12px 24px)}
 .water::after{content:'';position:absolute;inset:10px 0 auto;height:4px;background:repeating-linear-gradient(90deg,transparent 0 30px,#7fa4ff 30px 42px,transparent 42px 64px)}
-.col{position:relative;width:var(--s);height:100%;display:flex;flex-direction:column;justify-content:flex-end;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.col{position:relative;flex:1 1 0;max-width:calc(var(--s)*2.2);height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0;cursor:pointer;color:inherit}
 .col:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
 .eel{display:flex;flex-direction:column;transform:translateY(calc(100% + 70px))}
 .eel.up{transform:none;transition:transform calc(var(--n)*130ms + 120ms) steps(calc(var(--n) + 1))}
@@ -226,7 +227,8 @@ label{font-weight:600}
 .mid{align-self:stretch;height:100%;border-left:3px dashed var(--ink);opacity:.35}
 .pl{display:inline-block;width:14px;height:14px;border:2px solid var(--ink);vertical-align:-2px;margin-right:6px}
 .stat.win{background:var(--ink);color:var(--bg)}
-.col:not(.out):hover .tag{border-color:#fff}
+.col:not(.out):hover .tag,.col:not(.out):active .tag{border-color:#fff}
+.straw:not(.out):active .tag{background:var(--yel)}
 .eel{--c:#6b7a5a}
 </style>
 <section class="game box" id="g-anguilas">
@@ -267,15 +269,15 @@ textarea:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
 
 <style>
 #g-pajitas .stage{container-type:inline-size;padding:0;overflow:hidden}
-.straws{--s:min(26px,5.5cqw);position:relative;width:100%;height:calc(var(--s)*19 + 16px);display:flex;justify-content:center;align-items:flex-start;gap:calc(var(--s)*.7);padding-top:calc(var(--s)*10)}
+.straws{--s:min(30px,6.5cqw);position:relative;width:100%;height:calc(var(--s)*19 + 16px);display:flex;justify-content:center;align-items:flex-start;gap:calc(var(--s)*.15);padding:calc(var(--s)*10) 6px 0}
 .cup{pointer-events:none;position:absolute;left:8%;right:8%;bottom:0;height:calc(var(--s)*8 + 16px);background:#dfe6ee;border:3px solid #111;border-bottom:0;z-index:2;background-image:repeating-linear-gradient(90deg,transparent 0 18px,#c4ced9 18px 24px)}
-.straw{position:relative;width:var(--s);background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:inherit}
+.straw{position:relative;flex:1 1 0;max-width:calc(var(--s)*2.4);align-self:stretch;margin-top:calc(var(--s)*-10);padding:calc(var(--s)*10) 0 0;-webkit-tap-highlight-color:transparent;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:inherit}
 .straw:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
 .stk{display:flex;flex-direction:column;align-items:center;transition:transform .5s steps(6)}
 .straw.out .stk{transform:translateY(calc(var(--s)*-9.5))}
 .stk i{display:block;width:calc(var(--s)*.6);height:var(--s);border:2px solid #111;margin-top:-2px;background:#fff}
 .stk i:nth-child(odd){background:var(--c)}
-.straw .tag{pointer-events:none;position:absolute;top:calc(var(--s)*1.6);z-index:3;min-width:calc(var(--s) + 10px);padding:2px 4px;text-align:center;font:700 15px/1.2 var(--pix);color:#111;background:#fff;border:2px solid #111}
+.straw .tag{pointer-events:none;position:absolute;top:calc(var(--s)*11.6);z-index:3;min-width:calc(var(--s) + 10px);padding:2px 4px;text-align:center;font:700 15px/1.2 var(--pix);color:#111;background:#fff;border:2px solid #111}
 .straw.short .tag{background:var(--acc);color:#fff}
 .straw.rest{opacity:.55}
 </style>
